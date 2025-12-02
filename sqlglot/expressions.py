@@ -6012,16 +6012,30 @@ def replace_placeholders(expression: Expression, *args, **kwargs) -> Expression:
     """
 
     def _replace_placeholders(node: Expression, args, **kwargs) -> Expression:
+        """Replace placeholder expressions with actual values.
+    
+        Args:
+            node: The expression node to process.
+            args: Positional arguments to replace unnamed placeholders.
+            kwargs: Keyword arguments to replace named placeholders.
+        
+        Returns:
+            The transformed expression with placeholders replaced.
+        """
         if isinstance(node, Placeholder):
-            if node.name:
-                new_name = kwargs.get(node.name)
-                if new_name:
-                    return convert(new_name)
+            if node.this:
+                # Named placeholder (e.g. :name)
+                value = kwargs.get(node.this)
+                if value is None:
+                    return node
+                return convert(value)
             else:
+                # Positional placeholder (e.g. ?)
                 try:
-                    return convert(next(args))
+                    value = next(args)
+                    return convert(value)
                 except StopIteration:
-                    pass
+                    return node
         return node
 
     return expression.transform(_replace_placeholders, iter(args), **kwargs)
