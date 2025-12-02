@@ -1073,29 +1073,37 @@ class Parser(metaclass=_Parser):
     def _parse_command(self) -> exp.Command:
         return self.expression(exp.Command, this=self._prev.text, expression=self._parse_string())
 
-    def _parse_comment(self, allow_exists: bool = True) -> exp.Expression:
-        start = self._prev
-        exists = self._parse_exists() if allow_exists else None
-
-        self._match(TokenType.ON)
-
-        kind = self._match_set(self.CREATABLES) and self._prev
-        if not kind:
-            return self._parse_as_command(start)
-
-        if kind.token_type in (TokenType.FUNCTION, TokenType.PROCEDURE):
-            this = self._parse_user_defined_function(kind=kind.token_type)
-        elif kind.token_type == TokenType.TABLE:
-            this = self._parse_table(alias_tokens=self.COMMENT_TABLE_ALIAS_TOKENS)
-        elif kind.token_type == TokenType.COLUMN:
-            this = self._parse_column()
+    def _parse_comment(self, allow_exists: bool=True) -> exp.Expression:
+        comments = self._prev_comments
+        exists = allow_exists and self._parse_exists(not_=True)
+    
+        self._match_text_seq("ON")
+    
+        if self._match_text_seq("TABLE"):
+            kind = "TABLE"
+        elif self._match_text_seq("COLUMN"):
+            kind = "COLUMN"
+        elif self._match_text_seq("VIEW"):
+            kind = "VIEW"
         else:
-            this = self._parse_id_var()
-
-        self._match(TokenType.IS)
-
+            kind = None
+    
+        this = self._parse_table(schema=True) if kind == "TABLE" else self._parse_column()
+    
+        self._match_text_seq("IS")
+    
+        if self._match(TokenType.NULL):
+            expression = exp.Null()
+        else:
+            expression = self._parse_string()
+    
         return self.expression(
-            exp.Comment, this=this, kind=kind.text, expression=self._parse_string(), exists=exists
+            exp.Comment,
+            this=this,
+            kind=kind,
+            expression=expression,
+            exists=exists,
+            comments=comments,
         )
 
     def _parse_to_table(
