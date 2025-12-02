@@ -21,8 +21,9 @@ class DataType:
     def typeName(cls) -> str:
         return cls.__name__[:-4].lower()
 
-    def simpleString(self) -> str:
-        return str(self)
+    def simpleString(self) ->str:
+        """TODO: Implement this function"""
+        return self.typeName()
 
     def jsonValue(self) -> t.Union[str, t.Dict[str, t.Any]]:
         return str(self)
