@@ -1362,18 +1362,28 @@ class Parser(metaclass=_Parser):
         return None
 
     def _parse_stored(self) -> exp.FileFormatProperty:
-        self._match(TokenType.ALIAS)
+        """Parse STORED property for file formats
+    
+        Returns:
+            exp.FileFormatProperty: The parsed file format property
+        """
+        if not self._match_text_seq("AS"):
+            return self.expression(exp.FileFormatProperty)
 
-        input_format = self._parse_string() if self._match_text_seq("INPUTFORMAT") else None
-        output_format = self._parse_string() if self._match_text_seq("OUTPUTFORMAT") else None
+        format = self._parse_var_or_string()
+        input_format = None
+        output_format = None
+
+        if self._match_text_seq("INPUTFORMAT"):
+            input_format = self._parse_string()
+        if self._match_text_seq("OUTPUTFORMAT"):
+            output_format = self._parse_string()
 
         return self.expression(
             exp.FileFormatProperty,
-            this=self.expression(
-                exp.InputOutputFormat, input_format=input_format, output_format=output_format
-            )
-            if input_format or output_format
-            else self._parse_var_or_string() or self._parse_number() or self._parse_id_var(),
+            this=format,
+            input_format=input_format,
+            output_format=output_format,
         )
 
     def _parse_property_assignment(self, exp_class: t.Type[E]) -> E:
