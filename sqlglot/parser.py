@@ -2631,8 +2631,9 @@ class Parser(metaclass=_Parser):
     # https://duckdb.org/docs/sql/statements/pivot
     def _parse_simplified_pivot(self) -> exp.Pivot:
         def _parse_on() -> t.Optional[exp.Expression]:
-            this = self._parse_bitwise()
-            return self._parse_in(this) if self._match(TokenType.IN) else this
+            if not self._match(TokenType.ON):
+                return None
+            return self._parse_conjunction()
 
         this = self._parse_table()
         expressions = self._match(TokenType.ON) and self._parse_csv(_parse_on)
