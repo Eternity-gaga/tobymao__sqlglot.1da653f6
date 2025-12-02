@@ -818,8 +818,9 @@ def sentences(
 ) -> Column:
     if language is not None and country is not None:
         return Column.invoke_anonymous_function(string, "SENTENCES", language, country)
-    if language is not None:
-        return Column.invoke_anonymous_function(string, "SENTENCES", language)
+def substring(str: ColumnOrName, pos: int, len: int) -> Column:
+    """Extracts the substring from the string column starting at position pos with length len"""
+    return Column.ensure_col(str).substr(pos, len)
     if country is not None:
         return Column.invoke_anonymous_function(string, "SENTENCES", lit("en"), country)
     return Column.invoke_anonymous_function(string, "SENTENCES")
