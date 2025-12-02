@@ -4009,36 +4009,26 @@ class Parser(metaclass=_Parser):
         return self.expression(exp.JSONKeyValue, this=key, expression=value)
 
     def _parse_json_object(self) -> exp.JSONObject:
-        star = self._parse_star()
-        expressions = [star] if star else self._parse_csv(self._parse_json_key_value)
+        if not self._match(TokenType.L_PAREN):
+            return self.expression(exp.JSONObject)
 
-        null_handling = None
-        if self._match_text_seq("NULL", "ON", "NULL"):
-            null_handling = "NULL ON NULL"
-        elif self._match_text_seq("ABSENT", "ON", "NULL"):
-            null_handling = "ABSENT ON NULL"
+        expressions = []
+        while True:
+            if self._match_text_seq("KEY"):
+                key = self._parse_field()
+                self._match(TokenType.VALUE)
+                value = self._parse_field()
+                expressions.append(self.expression(exp.JSONKeyValue, this=key, expression=value))
+            else:
+                expr = self._parse_conjunction()
+                if expr:
+                    expressions.append(expr)
 
-        unique_keys = None
-        if self._match_text_seq("WITH", "UNIQUE"):
-            unique_keys = True
-        elif self._match_text_seq("WITHOUT", "UNIQUE"):
-            unique_keys = False
+            if not self._match(TokenType.COMMA):
+                break
 
-        self._match_text_seq("KEYS")
-
-        return_type = self._match_text_seq("RETURNING") and self._parse_type()
-        format_json = self._match_text_seq("FORMAT", "JSON")
-        encoding = self._match_text_seq("ENCODING") and self._parse_var()
-
-        return self.expression(
-            exp.JSONObject,
-            expressions=expressions,
-            null_handling=null_handling,
-            unique_keys=unique_keys,
-            return_type=return_type,
-            format_json=format_json,
-            encoding=encoding,
-        )
+        self._match_r_paren()
+        return self.expression(exp.JSONObject, expressions=expressions)
 
     def _parse_logarithm(self) -> exp.Func:
         # Default argument order is base, expression
