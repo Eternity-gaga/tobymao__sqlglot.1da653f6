@@ -4445,7 +4445,7 @@ class Ln(Func):
 
 
 class Log(Func):
-    arg_types = {"this": True, "expression": False}
+    arg_types = {'this': True, 'expression': False}
 
 
 class Log2(Func):
