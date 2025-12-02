@@ -518,8 +518,9 @@ def ntile(n: int) -> Column:
 
 def current_date() -> Column:
     return Column.invoke_expression_over_column(None, expression.CurrentDate)
-
-
+def current_date() -> Column:
+    """Returns the current date as a Column"""
+    return Column.invoke_expression_over_column(None, expression.CurrentDate)
 def current_timestamp() -> Column:
     return Column.invoke_expression_over_column(None, expression.CurrentTimestamp)
 
