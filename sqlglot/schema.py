@@ -102,72 +102,67 @@ class Schema(abc.ABC):
 
 
 class AbstractMappingSchema(t.Generic[T]):
-    def __init__(
-        self,
-        mapping: t.Optional[t.Dict] = None,
-    ) -> None:
+
+    def __init__(self, mapping: t.Optional[t.Dict]=None) ->None:
+        """Initialize the schema with an optional nested dictionary mapping."""
         self.mapping = mapping or {}
-        self.mapping_trie = new_trie(
-            tuple(reversed(t)) for t in flatten_schema(self.mapping, depth=self.depth())
-        )
-        self._supported_table_args: t.Tuple[str, ...] = tuple()
+        self.mapping_trie: t.Dict = {}
+        if self.mapping:
+            new_trie(flatten_schema(self.mapping, dict_depth(self.mapping) - 1), self.mapping_trie)
 
     @property
-    def empty(self) -> bool:
-        return not self.mapping
+    def empty(self) ->bool:
+        """Returns whether the schema is empty (has no tables)."""
+        return not bool(self.mapping)
 
-    def depth(self) -> int:
+    def depth(self) ->int:
+        """Returns the depth of the schema (number of nesting levels)."""
         return dict_depth(self.mapping)
 
     @property
-    def supported_table_args(self) -> t.Tuple[str, ...]:
-        if not self._supported_table_args and self.mapping:
-            depth = self.depth()
+    def supported_table_args(self) ->t.Tuple[str, ...]:
+        """Returns the supported table arguments (catalog, db, table)."""
+        return TABLE_ARGS
 
-            if not depth:  # None
-                self._supported_table_args = tuple()
-            elif 1 <= depth <= 3:
-                self._supported_table_args = TABLE_ARGS[:depth]
-            else:
-                raise SchemaError(f"Invalid mapping shape. Depth: {depth}")
+    def table_parts(self, table: exp.Table) ->t.List[str]:
+        """Extracts the table parts (catalog, db, table) from a Table expression."""
+        parts = []
+        for arg in self.supported_table_args:
+            part = table.args.get(arg)
+            if part:
+                parts.append(part.name if isinstance(part, exp.Identifier) else str(part))
+        return parts
 
-        return self._supported_table_args
-
-    def table_parts(self, table: exp.Table) -> t.List[str]:
-        if isinstance(table.this, exp.ReadCSV):
-            return [table.this.name]
-        return [table.text(part) for part in TABLE_ARGS if table.text(part)]
-
-    def find(
-        self, table: exp.Table, trie: t.Optional[t.Dict] = None, raise_on_missing: bool = True
-    ) -> t.Optional[T]:
-        parts = self.table_parts(table)[0 : len(self.supported_table_args)]
-        value, trie = in_trie(self.mapping_trie if trie is None else trie, parts)
-
-        if value == TrieResult.FAILED:
+    def find(self, table: exp.Table, trie: t.Optional[t.Dict]=None,
+        raise_on_missing: bool=True) ->t.Optional[T]:
+        """Finds a table in the schema using its parts."""
+        parts = self.table_parts(table)
+        if not parts:
+            if raise_on_missing:
+                raise SchemaError(f"Table {table.sql()} has no valid parts")
             return None
 
-        if value == TrieResult.PREFIX:
-            possibilities = flatten_schema(trie, depth=dict_depth(trie) - 1)
+        trie = trie or self.mapping_trie
+        result = in_trie(trie, parts)
+        if result == TrieResult.PREFIX:
+            if raise_on_missing:
+                raise SchemaError(f"Unknown table: {'.'.join(parts)}")
+            return None
+        elif result == TrieResult.EXISTS:
+            return self.nested_get(parts, self.mapping, raise_on_missing)
+        return None
 
-            if len(possibilities) == 1:
-                parts.extend(possibilities[0])
-            else:
-                message = ", ".join(".".join(parts) for parts in possibilities)
+    def nested_get(self, parts: t.Sequence[str], d: t.Optional[t.Dict]=None,
+        raise_on_missing=True) ->t.Optional[t.Any]:
+        """Gets a value from a nested dictionary using the provided path parts."""
+        d = d or self.mapping
+        for part in parts:
+            if part not in d:
                 if raise_on_missing:
-                    raise SchemaError(f"Ambiguous mapping for {table}: {message}.")
+                    raise SchemaError(f"Unknown part: {part}")
                 return None
-
-        return self.nested_get(parts, raise_on_missing=raise_on_missing)
-
-    def nested_get(
-        self, parts: t.Sequence[str], d: t.Optional[t.Dict] = None, raise_on_missing=True
-    ) -> t.Optional[t.Any]:
-        return nested_get(
-            d or self.mapping,
-            *zip(self.supported_table_args, reversed(parts)),
-            raise_on_missing=raise_on_missing,
-        )
+            d = d[part]
+        return d
 
 
 class MappingSchema(AbstractMappingSchema[t.Dict[str, str]], Schema):
