@@ -4274,8 +4274,8 @@ class TimeTrunc(Func, TimeUnit):
 
 
 class DateFromParts(Func):
-    _sql_names = ["DATEFROMPARTS"]
-    arg_types = {"year": True, "month": True, "day": True}
+    _sql_names = ['DATEFROMPARTS']
+    arg_types = {'year': True, 'month': True, 'day': True}
 
 
 class DateStrToDate(Func):
