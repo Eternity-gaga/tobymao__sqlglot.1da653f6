@@ -160,24 +160,34 @@ class ChangeDistiller:
 
         matching_set = self._compute_matching_set() | {(s, t) for s, t in pre_matched_nodes.items()}
         return self._generate_edit_script(matching_set)
-
-    def _generate_edit_script(self, matching_set: t.Set[t.Tuple[int, int]]) -> t.List[Edit]:
+    def _generate_edit_script(self, matching_set: t.Set[t.Tuple[int, int]]
+        ) ->t.List[Edit]:
+        """Generates the edit script based on the matching set of node pairs."""
         edit_script: t.List[Edit] = []
-        for removed_node_id in self._unmatched_source_nodes:
-            edit_script.append(Remove(self._source_index[removed_node_id]))
-        for inserted_node_id in self._unmatched_target_nodes:
-            edit_script.append(Insert(self._target_index[inserted_node_id]))
-        for kept_source_node_id, kept_target_node_id in matching_set:
-            source_node = self._source_index[kept_source_node_id]
-            target_node = self._target_index[kept_target_node_id]
-            if not isinstance(source_node, LEAF_EXPRESSION_TYPES) or source_node == target_node:
-                edit_script.extend(
-                    self._generate_move_edits(source_node, target_node, matching_set)
-                )
+
+        # Generate Keep and Update edits for matched nodes
+        for source_id, target_id in matching_set:
+            source_node = self._source_index[source_id]
+            target_node = self._target_index[target_id]
+
+            if source_node == target_node:
                 edit_script.append(Keep(source_node, target_node))
             else:
                 edit_script.append(Update(source_node, target_node))
 
+            # Generate Move edits for nodes that changed position
+            if isinstance(source_node.parent, exp.Expression) and isinstance(target_node.parent, exp.Expression):
+                edit_script.extend(self._generate_move_edits(source_node.parent, target_node.parent, matching_set))
+
+        # Generate Remove edits for unmatched source nodes
+        for source_id in self._unmatched_source_nodes:
+            edit_script.append(Remove(self._source_index[source_id]))
+
+        # Generate Insert edits for unmatched target nodes
+        for target_id in self._unmatched_target_nodes:
+            edit_script.append(Insert(self._target_index[target_id]))
+
+        return edit_script
         return edit_script
 
     def _generate_move_edits(
