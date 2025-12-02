@@ -867,6 +867,18 @@ class Condition(Expression):
         return self._binop(Pow, other, reverse=True)
 
     def __and__(self, other: t.Any) -> And:
+        """Combine this condition with another using AND.
+    
+        Example:
+            >>> condition("x=1") & condition("y=1")
+            (AND this: (EQ this: x, expression: 1), expression: (EQ this: y, expression: 1))
+    
+        Args:
+            other: The other condition to AND with.
+        
+        Returns:
+            And: A new And condition combining both expressions.
+        """
         return self._binop(And, other)
 
     def __rand__(self, other: t.Any) -> And:
