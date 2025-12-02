@@ -4226,7 +4226,7 @@ class DayOfYear(Func):
 
 
 class WeekOfYear(Func):
-    _sql_names = ["WEEK_OF_YEAR", "WEEKOFYEAR"]
+    _sql_names = ['WEEK_OF_YEAR', 'WEEKOFYEAR']
 
 
 class MonthsBetween(Func):
