@@ -120,20 +120,27 @@ class DataFrame:
             expression = expression.transform(replace_id_value, replacement_mapping)
         return expression
 
-    def _create_cte_from_expression(
-        self,
-        expression: exp.Expression,
-        branch_id: t.Optional[str] = None,
-        sequence_id: t.Optional[str] = None,
-        **kwargs,
-    ) -> t.Tuple[exp.CTE, str]:
-        name = self._create_hash_from_expression(expression)
-        expression_to_cte = expression.copy()
-        expression_to_cte.set("with", None)
-        cte = exp.Select().with_(name, as_=expression_to_cte, **kwargs).ctes[0]
-        cte.set("branch_id", branch_id or self.branch_id)
-        cte.set("sequence_id", sequence_id or self.sequence_id)
-        return cte, name
+    def _create_cte_from_expression(self, expression: exp.Expression, branch_id:
+        t.Optional[str]=None, sequence_id: t.Optional[str]=None, **kwargs
+        ) ->t.Tuple[exp.CTE, str]:
+        """Creates a CTE from the given expression with a unique name based on the expression content.
+    
+        Args:
+            expression: The SQL expression to convert to a CTE
+            branch_id: Optional branch ID to associate with the CTE
+            sequence_id: Optional sequence ID to associate with the CTE
+        
+        Returns:
+            A tuple containing the CTE object and its name
+        """
+        cte_name = self._create_hash_from_expression(expression)
+        cte = exp.CTE(
+            this=expression,
+            alias=exp.TableAlias(this=exp.to_identifier(cte_name)),
+            branch_id=branch_id or self.branch_id,
+            sequence_id=sequence_id or self.sequence_id,
+        )
+        return cte, cte_name
 
     @t.overload
     def _ensure_list_of_columns(self, cols: t.Collection[ColumnOrLiteral]) -> t.List[Column]:
