@@ -637,9 +637,9 @@ class Generator:
             this = self.wrap(self.expressions(expression, key="this", flat=True))
         else:
             this = self.sql(expression, "this")
-
-        return f"COMPRESS {this}"
-
+    def cte_sql(self, expression: exp.CTE) -> str:
+        alias = self.sql(expression, "alias")
+        return f"{alias} AS {self.wrap(expression)}"
     def generatedasidentitycolumnconstraint_sql(
         self, expression: exp.GeneratedAsIdentityColumnConstraint
     ) -> str:
