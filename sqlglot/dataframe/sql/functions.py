@@ -530,8 +530,8 @@ def date_format(col: ColumnOrName, format: str) -> Column:
 
 def year(col: ColumnOrName) -> Column:
     return Column.invoke_expression_over_column(col, expression.Year)
-
-
+def year(col: ColumnOrName) -> Column:
+    return Column.invoke_expression_over_column(col, expression.Year)
 def quarter(col: ColumnOrName) -> Column:
     return Column.invoke_anonymous_function(col, "QUARTER")
 
