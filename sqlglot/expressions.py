@@ -673,13 +673,9 @@ ExpOrStr = t.Union[str, Expression]
 
 
 class Condition(Expression):
-    def and_(
-        self,
-        *expressions: t.Optional[ExpOrStr],
-        dialect: DialectType = None,
-        copy: bool = True,
-        **opts,
-    ) -> Condition:
+
+    def and_(self, *expressions: t.Optional[ExpOrStr], dialect: DialectType
+        =None, copy: bool=True, **opts) -> Condition:
         """
         AND this condition with one or multiple expressions.
 
@@ -699,13 +695,8 @@ class Condition(Expression):
         """
         return and_(self, *expressions, dialect=dialect, copy=copy, **opts)
 
-    def or_(
-        self,
-        *expressions: t.Optional[ExpOrStr],
-        dialect: DialectType = None,
-        copy: bool = True,
-        **opts,
-    ) -> Condition:
+    def or_(self, *expressions: t.Optional[ExpOrStr], dialect: DialectType=
+        None, copy: bool=True, **opts) -> Condition:
         """
         OR this condition with one or multiple expressions.
 
@@ -725,7 +716,7 @@ class Condition(Expression):
         """
         return or_(self, *expressions, dialect=dialect, copy=copy, **opts)
 
-    def not_(self, copy: bool = True):
+    def not_(self, copy: bool=True) -> Not:
         """
         Wrap this condition with NOT.
 
@@ -739,150 +730,599 @@ class Condition(Expression):
         Returns:
             The new Not instance.
         """
-        return not_(self, copy=copy)
+        return not_(maybe_copy(self, copy))
 
-    def as_(
-        self,
-        alias: str | Identifier,
-        quoted: t.Optional[bool] = None,
-        dialect: DialectType = None,
-        copy: bool = True,
-        **opts,
-    ) -> Alias:
-        return alias_(self, alias, quoted=quoted, dialect=dialect, copy=copy, **opts)
+    def as_(self, alias: (str | Identifier), quoted: t.Optional[bool]=None,
+        dialect: DialectType=None, copy: bool=True, **opts) -> Alias:
+        """
+        Create an alias for this condition.
 
-    def _binop(self, klass: t.Type[E], other: t.Any, reverse: bool = False) -> E:
-        this = self.copy()
-        other = convert(other, copy=True)
-        if not isinstance(this, klass) and not isinstance(other, klass):
-            this = _wrap(this, Binary)
-            other = _wrap(other, Binary)
+        Example:
+            >>> condition("x=1").as_("cond").sql()
+            'x = 1 AS cond'
+
+        Args:
+            alias: the alias name to use.
+            quoted: whether or not to quote the alias.
+            dialect: the dialect used to parse the input expression.
+            copy: whether or not to copy this object.
+            opts: other options to use to parse the input expressions.
+
+        Returns:
+            The new Alias instance.
+        """
+        return alias_(maybe_copy(self, copy), alias, quoted=quoted, dialect=dialect, **opts)
+
+    def _binop(self, klass: t.Type[E], other: t.Any, reverse: bool=False) -> E:
+        """
+        Helper method to create a binary operation between this condition and another expression.
+
+        Args:
+            klass: The binary operation class to instantiate.
+            other: The other expression to use in the binary operation.
+            reverse: Whether to reverse the operands.
+
+        Returns:
+            The new binary operation instance.
+        """
+        this = maybe_copy(self, copy=True)
+        expression = convert(other)
         if reverse:
-            return klass(this=other, expression=this)
-        return klass(this=this, expression=other)
+            return klass(this=expression, expression=this)
+        return klass(this=this, expression=expression)
 
-    def __getitem__(self, other: ExpOrStr | t.Tuple[ExpOrStr]):
-        return Bracket(
-            this=self.copy(), expressions=[convert(e, copy=True) for e in ensure_list(other)]
-        )
+    def __getitem__(self, other: (ExpOrStr | t.Tuple[ExpOrStr])) -> Bracket:
+        """
+        Create a bracket expression (array access).
 
-    def isin(
-        self,
-        *expressions: t.Any,
-        query: t.Optional[ExpOrStr] = None,
-        unnest: t.Optional[ExpOrStr] | t.Collection[ExpOrStr] = None,
-        copy: bool = True,
-        **opts,
-    ) -> In:
-        return In(
-            this=maybe_copy(self, copy),
-            expressions=[convert(e, copy=copy) for e in expressions],
-            query=maybe_parse(query, copy=copy, **opts) if query else None,
-            unnest=Unnest(
-                expressions=[
-                    maybe_parse(t.cast(ExpOrStr, e), copy=copy, **opts) for e in ensure_list(unnest)
-                ]
+        Example:
+            >>> condition("x")["y"].sql()
+            'x[y]'
+
+        Args:
+            other: The index or slice expression.
+
+        Returns:
+            The new Bracket instance.
+        """
+        if isinstance(other, tuple):
+            expressions = [convert(e) for e in other]
+        else:
+            expressions = [convert(other)]
+        return Bracket(this=maybe_copy(self, copy=True), expressions=expressions)
+
+    def isin(self, *expressions: t.Any, query: t.Optional[ExpOrStr]=None,
+        unnest: (t.Optional[ExpOrStr] | t.Collection[ExpOrStr])=None, copy:
+        bool=True, **opts) -> In:
+        """
+        Create an IN expression.
+
+        Example:
+            >>> condition("x").isin(1, 2, 3).sql()
+            'x IN (1, 2, 3)'
+
+        Args:
+            *expressions: Values to check against.
+            query: A subquery to use in the IN expression.
+            unnest: An UNNEST expression to use in the IN expression.
+            copy: Whether or not to copy this object.
+            opts: Other options to use to parse the input expressions.
+
+        Returns:
+            The new In instance.
+        """
+        this = maybe_copy(self, copy)
+        if query:
+            return In(this=this, query=maybe_parse(query, copy=copy, **opts))
+        if unnest:
+            return In(
+                this=this,
+                unnest=Unnest(
+                    expressions=[
+                        maybe_parse(t.cast(ExpOrStr, e), copy=copy, **opts) 
+                        for e in ensure_list(unnest)
+                    ]
+                )
             )
-            if unnest
-            else None,
-        )
+        return In(this=this, expressions=[convert(e, copy=copy) for e in expressions])
 
-    def between(self, low: t.Any, high: t.Any, copy: bool = True, **opts) -> Between:
+    def between(self, low: t.Any, high: t.Any, copy: bool=True, **opts
+        ) -> Between:
+        """
+        Create a BETWEEN expression.
+
+        Example:
+            >>> condition("x").between(1, 10).sql()
+            'x BETWEEN 1 AND 10'
+
+        Args:
+            low: The lower bound.
+            high: The upper bound.
+            copy: Whether or not to copy this object.
+            opts: Other options to use to parse the input expressions.
+
+        Returns:
+            The new Between instance.
+        """
         return Between(
             this=maybe_copy(self, copy),
-            low=convert(low, copy=copy, **opts),
-            high=convert(high, copy=copy, **opts),
+            low=convert(low, copy=copy),
+            high=convert(high, copy=copy)
         )
 
     def is_(self, other: ExpOrStr) -> Is:
-        return self._binop(Is, other)
+        """
+        Create an IS expression.
+
+        Example:
+            >>> condition("x").is_(null()).sql()
+            'x IS NULL'
+
+        Args:
+            other: The expression to compare with.
+
+        Returns:
+            The new Is instance.
+        """
+        return Is(this=self, expression=convert(other))
 
     def like(self, other: ExpOrStr) -> Like:
-        return self._binop(Like, other)
+        """
+        Create a LIKE expression.
+
+        Example:
+            >>> condition("x").like("%pattern%").sql()
+            'x LIKE '%pattern%''
+
+        Args:
+            other: The pattern to match against.
+
+        Returns:
+            The new Like instance.
+        """
+        return Like(this=self, expression=convert(other))
 
     def ilike(self, other: ExpOrStr) -> ILike:
-        return self._binop(ILike, other)
+        """
+        Create an ILIKE expression (case-insensitive LIKE).
+
+        Example:
+            >>> condition("x").ilike("%pattern%").sql()
+            'x ILIKE '%pattern%''
+
+        Args:
+            other: The pattern to match against.
+
+        Returns:
+            The new ILike instance.
+        """
+        return ILike(this=self, expression=convert(other))
 
     def eq(self, other: t.Any) -> EQ:
+        """
+        Create an equality comparison.
+
+        Example:
+            >>> condition("x").eq(1).sql()
+            'x = 1'
+
+        Args:
+            other: The value to compare with.
+
+        Returns:
+            The new EQ instance.
+        """
         return self._binop(EQ, other)
 
     def neq(self, other: t.Any) -> NEQ:
+        """
+        Create an inequality comparison.
+
+        Example:
+            >>> condition("x").neq(1).sql()
+            'x != 1'
+
+        Args:
+            other: The value to compare with.
+
+        Returns:
+            The new NEQ instance.
+        """
         return self._binop(NEQ, other)
 
     def rlike(self, other: ExpOrStr) -> RegexpLike:
-        return self._binop(RegexpLike, other)
+        """
+        Create a regexp comparison.
+
+        Example:
+            >>> condition("x").rlike("^pattern$").sql()
+            'x RLIKE '^pattern$''
+
+        Args:
+            other: The regexp pattern to match against.
+
+        Returns:
+            The new RegexpLike instance.
+        """
+        return RegexpLike(this=self, expression=convert(other))
 
     def __lt__(self, other: t.Any) -> LT:
+        """
+        Create a less than comparison.
+
+        Example:
+            >>> condition("x") < 1
+            'x < 1'
+
+        Args:
+            other: The value to compare with.
+
+        Returns:
+            The new LT instance.
+        """
         return self._binop(LT, other)
 
     def __le__(self, other: t.Any) -> LTE:
+        """
+        Create a less than or equal comparison.
+
+        Example:
+            >>> condition("x") <= 1
+            'x <= 1'
+
+        Args:
+            other: The value to compare with.
+
+        Returns:
+            The new LTE instance.
+        """
         return self._binop(LTE, other)
 
     def __gt__(self, other: t.Any) -> GT:
+        """
+        Create a greater than comparison.
+
+        Example:
+            >>> condition("x") > 1
+            'x > 1'
+
+        Args:
+            other: The value to compare with.
+
+        Returns:
+            The new GT instance.
+        """
         return self._binop(GT, other)
 
     def __ge__(self, other: t.Any) -> GTE:
+        """
+        Create a greater than or equal comparison.
+
+        Example:
+            >>> condition("x") >= 1
+            'x >= 1'
+
+        Args:
+            other: The value to compare with.
+
+        Returns:
+            The new GTE instance.
+        """
         return self._binop(GTE, other)
 
     def __add__(self, other: t.Any) -> Add:
+        """
+        Create an addition expression.
+
+        Example:
+            >>> condition("x") + 1
+            'x + 1'
+
+        Args:
+            other: The value to add.
+
+        Returns:
+            The new Add instance.
+        """
         return self._binop(Add, other)
 
     def __radd__(self, other: t.Any) -> Add:
+        """
+        Create a reverse addition expression.
+
+        Example:
+            >>> 1 + condition("x")
+            '1 + x'
+
+        Args:
+            other: The value to add.
+
+        Returns:
+            The new Add instance.
+        """
         return self._binop(Add, other, reverse=True)
 
     def __sub__(self, other: t.Any) -> Sub:
+        """
+        Create a subtraction expression.
+
+        Example:
+            >>> condition("x") - 1
+            'x - 1'
+
+        Args:
+            other: The value to subtract.
+
+        Returns:
+            The new Sub instance.
+        """
         return self._binop(Sub, other)
 
     def __rsub__(self, other: t.Any) -> Sub:
+        """
+        Create a reverse subtraction expression.
+
+        Example:
+            >>> 1 - condition("x")
+            '1 - x'
+
+        Args:
+            other: The value to subtract from.
+
+        Returns:
+            The new Sub instance.
+        """
         return self._binop(Sub, other, reverse=True)
 
     def __mul__(self, other: t.Any) -> Mul:
+        """
+        Create a multiplication expression.
+
+        Example:
+            >>> condition("x") * 2
+            'x * 2'
+
+        Args:
+            other: The value to multiply by.
+
+        Returns:
+            The new Mul instance.
+        """
         return self._binop(Mul, other)
 
     def __rmul__(self, other: t.Any) -> Mul:
+        """
+        Create a reverse multiplication expression.
+
+        Example:
+            >>> 2 * condition("x")
+            '2 * x'
+
+        Args:
+            other: The value to multiply by.
+
+        Returns:
+            The new Mul instance.
+        """
         return self._binop(Mul, other, reverse=True)
 
     def __truediv__(self, other: t.Any) -> Div:
+        """
+        Create a division expression.
+
+        Example:
+            >>> condition("x") / 2
+            'x / 2'
+
+        Args:
+            other: The value to divide by.
+
+        Returns:
+            The new Div instance.
+        """
         return self._binop(Div, other)
 
     def __rtruediv__(self, other: t.Any) -> Div:
+        """
+        Create a reverse division expression.
+
+        Example:
+            >>> 2 / condition("x")
+            '2 / x'
+
+        Args:
+            other: The value to divide.
+
+        Returns:
+            The new Div instance.
+        """
         return self._binop(Div, other, reverse=True)
 
     def __floordiv__(self, other: t.Any) -> IntDiv:
+        """
+        Create an integer division expression.
+
+        Example:
+            >>> condition("x") // 2
+            'x DIV 2'
+
+        Args:
+            other: The value to divide by.
+
+        Returns:
+            The new IntDiv instance.
+        """
         return self._binop(IntDiv, other)
 
     def __rfloordiv__(self, other: t.Any) -> IntDiv:
+        """
+        Create a reverse integer division expression.
+
+        Example:
+            >>> 2 // condition("x")
+            '2 DIV x'
+
+        Args:
+            other: The value to divide.
+
+        Returns:
+            The new IntDiv instance.
+        """
         return self._binop(IntDiv, other, reverse=True)
 
     def __mod__(self, other: t.Any) -> Mod:
+        """
+        Create a modulo expression.
+
+        Example:
+            >>> condition("x") % 2
+            'x % 2'
+
+        Args:
+            other: The value to mod by.
+
+        Returns:
+            The new Mod instance.
+        """
         return self._binop(Mod, other)
 
     def __rmod__(self, other: t.Any) -> Mod:
+        """
+        Create a reverse modulo expression.
+
+        Example:
+            >>> 2 % condition("x")
+            '2 % x'
+
+        Args:
+            other: The value to mod.
+
+        Returns:
+            The new Mod instance.
+        """
         return self._binop(Mod, other, reverse=True)
 
     def __pow__(self, other: t.Any) -> Pow:
+        """
+        Create a power expression.
+
+        Example:
+            >>> condition("x") ** 2
+            'x ** 2'
+
+        Args:
+            other: The exponent.
+
+        Returns:
+            The new Pow instance.
+        """
         return self._binop(Pow, other)
 
     def __rpow__(self, other: t.Any) -> Pow:
+        """
+        Create a reverse power expression.
+
+        Example:
+            >>> 2 ** condition("x")
+            '2 ** x'
+
+        Args:
+            other: The base.
+
+        Returns:
+            The new Pow instance.
+        """
         return self._binop(Pow, other, reverse=True)
 
     def __and__(self, other: t.Any) -> And:
+        """
+        Create an AND expression.
+
+        Example:
+            >>> condition("x") & condition("y")
+            'x AND y'
+
+        Args:
+            other: The other condition.
+
+        Returns:
+            The new And instance.
+        """
         return self._binop(And, other)
 
     def __rand__(self, other: t.Any) -> And:
+        """
+        Create a reverse AND expression.
+
+        Example:
+            >>> condition("y") & condition("x")
+            'y AND x'
+
+        Args:
+            other: The other condition.
+
+        Returns:
+            The new And instance.
+        """
         return self._binop(And, other, reverse=True)
 
     def __or__(self, other: t.Any) -> Or:
+        """
+        Create an OR expression.
+
+        Example:
+            >>> condition("x") | condition("y")
+            'x OR y'
+
+        Args:
+            other: The other condition.
+
+        Returns:
+            The new Or instance.
+        """
         return self._binop(Or, other)
 
     def __ror__(self, other: t.Any) -> Or:
+        """
+        Create a reverse OR expression.
+
+        Example:
+            >>> condition("y") | condition("x")
+            'y OR x'
+
+        Args:
+            other: The other condition.
+
+        Returns:
+            The new Or instance.
+        """
         return self._binop(Or, other, reverse=True)
 
     def __neg__(self) -> Neg:
-        return Neg(this=_wrap(self.copy(), Binary))
+        """
+        Create a negation expression.
+
+        Example:
+            >>> -condition("x")
+            '-x'
+
+        Returns:
+            The new Neg instance.
+        """
+        return Neg(this=maybe_copy(self, copy=True))
 
     def __invert__(self) -> Not:
-        return not_(self.copy())
+        """
+        Create a NOT expression.
+
+        Example:
+            >>> ~condition("x")
+            'NOT x'
+
+        Returns:
+            The new Not instance.
+        """
+        return Not(this=maybe_copy(self, copy=True))
 
 
 class Predicate(Condition):
