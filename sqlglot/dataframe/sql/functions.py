@@ -281,7 +281,8 @@ def stddev_pop(col: ColumnOrName) -> Column:
     return Column.invoke_expression_over_column(col, expression.StddevPop)
 
 
-def variance(col: ColumnOrName) -> Column:
+def variance(col: ColumnOrName) ->Column:
+    """TODO: Implement this function"""
     return Column.invoke_expression_over_column(col, expression.Variance)
 
 
