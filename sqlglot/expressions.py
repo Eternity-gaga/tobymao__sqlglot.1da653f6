@@ -1134,6 +1134,13 @@ class Column(Condition):
 
     @property
     def table(self) -> str:
+        """Returns the table name of the column if it exists, otherwise an empty string.
+    
+        Example:
+            >>> column = Column(this="col", table="tbl")
+            >>> column.table
+            'tbl'
+        """
         return self.text("table")
 
     @property
