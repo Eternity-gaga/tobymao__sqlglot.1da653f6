@@ -169,8 +169,12 @@ class StructField(DataType):
         self.nullable = nullable
         self.metadata = metadata or {}
 
-    def __repr__(self) -> str:
-        return f"StructField('{self.name}', {self.dataType}, {str(self.nullable)})"
+    def __repr__(self) ->str:
+        """TODO: Implement this function"""
+        metadata_str = ""
+        if self.metadata:
+            metadata_str = f", metadata={self.metadata!r}"
+        return f"StructField({self.name!r}, {self.dataType!r}, nullable={self.nullable}{metadata_str})"
 
     def simpleString(self) -> str:
         return f"{self.name}:{self.dataType.simpleString()}"
