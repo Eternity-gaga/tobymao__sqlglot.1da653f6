@@ -15,8 +15,9 @@ class reverse_key:
 
     def __eq__(self, other):
         return other.obj == self.obj
-
     def __lt__(self, other):
+        """TODO: Implement this function"""
+        return other.obj < self.obj
         return other.obj < self.obj
 
 
