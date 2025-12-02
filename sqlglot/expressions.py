@@ -3278,7 +3278,12 @@ class Subquery(DerivedTable, Unionable):
                       ^
                       This corresponds to a "wrapper" Subquery node
         """
-        return all(v is None for k, v in self.args.items() if k != "this")
+        return (
+            isinstance(self.this, Subquery) 
+            and not self.alias
+            and not self.args.get("with")
+            and not any(self.args.get(k) for k in QUERY_MODIFIERS)
+        )
 
     @property
     def is_star(self) -> bool:
