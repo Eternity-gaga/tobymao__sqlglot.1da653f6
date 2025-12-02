@@ -2108,7 +2108,7 @@ class SettingsProperty(Property):
 
 
 class SortKeyProperty(Property):
-    arg_types = {"this": True, "compound": False}
+    arg_types = {'this': True, 'compound': False}
 
 
 class SqlSecurityProperty(Property):
