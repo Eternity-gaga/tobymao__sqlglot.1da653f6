@@ -3282,7 +3282,12 @@ class Subquery(DerivedTable, Unionable):
 
     @property
     def is_star(self) -> bool:
-        return self.this.is_star
+        """Checks whether an expression is a star or a column containing a star.
+    
+        Returns:
+            bool: True if the expression is a star or contains a star, False otherwise.
+        """
+        return isinstance(self, Star) or (isinstance(self, Column) and isinstance(self.this, Star))
 
     @property
     def output_name(self) -> str:
