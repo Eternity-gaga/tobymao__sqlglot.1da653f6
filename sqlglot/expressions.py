@@ -810,6 +810,18 @@ class Condition(Expression):
         return self._binop(NEQ, other)
 
     def rlike(self, other: ExpOrStr) -> RegexpLike:
+        """Create a RLIKE (regular expression like) condition.
+    
+        Example:
+            >>> condition("x").rlike("y").sql()
+            'x RLIKE y'
+        
+        Args:
+            other: the expression or string to compare against using RLIKE.
+        
+        Returns:
+            RegexpLike: the RLIKE condition expression.
+        """
         return self._binop(RegexpLike, other)
 
     def __lt__(self, other: t.Any) -> LT:
