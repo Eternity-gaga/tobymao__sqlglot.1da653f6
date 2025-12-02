@@ -4590,7 +4590,7 @@ class RegexpLike(Binary, Func):
 
 
 class RegexpILike(Func):
-    arg_types = {"this": True, "expression": True, "flag": False}
+    arg_types = {'this': True, 'expression': True, 'flag': False}
 
 
 # https://spark.apache.org/docs/latest/api/python/reference/pyspark.sql/api/pyspark.sql.functions.split.html
