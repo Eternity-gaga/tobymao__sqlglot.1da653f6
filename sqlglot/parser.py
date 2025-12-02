@@ -4522,10 +4522,24 @@ class Parser(metaclass=_Parser):
         return expression
 
     def _parse_drop_column(self) -> t.Optional[exp.Drop | exp.Command]:
-        drop = self._match(TokenType.DROP) and self._parse_drop()
-        if drop and not isinstance(drop, exp.Command):
-            drop.set("kind", drop.args.get("kind", "COLUMN"))
-        return drop
+        if not self._match_text_seq("COLUMN"):
+            return None
+
+        exists = self._parse_exists()
+        column = self._parse_field(any_token=True)
+        cascade = self._match_text_seq("CASCADE")
+        restrict = self._match_text_seq("RESTRICT")
+
+        if column:
+            return self.expression(
+                exp.Drop,
+                this=column,
+                kind="COLUMN",
+                exists=exists,
+                cascade=cascade,
+                restrict=restrict,
+            )
+        return None
 
     # https://docs.aws.amazon.com/athena/latest/ug/alter-table-drop-partition.html
     def _parse_drop_partition(self, exists: t.Optional[bool] = None) -> exp.DropPartition:
