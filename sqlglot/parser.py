@@ -1470,7 +1470,13 @@ class Parser(metaclass=_Parser):
         return self.expression(exp.ChecksumProperty, on=on, default=self._match(TokenType.DEFAULT))
 
     def _parse_cluster(self) -> exp.Cluster:
-        return self.expression(exp.Cluster, expressions=self._parse_csv(self._parse_ordered))
+        """Parses a CLUSTER BY clause which specifies clustering columns for a table.
+    
+        Returns:
+            An exp.Cluster expression containing the clustering columns.
+        """
+        expressions = self._parse_csv(self._parse_ordered)
+        return self.expression(exp.Cluster, expressions=expressions)
 
     def _parse_clustered_by(self) -> exp.ClusteredByProperty:
         self._match_text_seq("BY")
