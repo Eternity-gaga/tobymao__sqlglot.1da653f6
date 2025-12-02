@@ -103,8 +103,9 @@ def avg(col: ColumnOrName) -> Column:
     return Column.invoke_expression_over_column(col, expression.Avg)
 
 
-def mean(col: ColumnOrName) -> Column:
-    return Column.invoke_anonymous_function(col, "MEAN")
+def mean(col: ColumnOrName) ->Column:
+    """Returns the average of the values in a group"""
+    return Column.invoke_expression_over_column(col, expression.Avg)
 
 
 def sumDistinct(col: ColumnOrName) -> Column:
