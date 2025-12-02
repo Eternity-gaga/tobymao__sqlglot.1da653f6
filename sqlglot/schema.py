@@ -471,9 +471,8 @@ def flatten_schema(
     return tables
 
 
-def nested_get(
-    d: t.Dict, *path: t.Tuple[str, str], raise_on_missing: bool = True
-) -> t.Optional[t.Any]:
+def nested_get(d: t.Dict, *path: t.Tuple[str, str], raise_on_missing: bool=True
+    ) ->t.Optional[t.Any]:
     """
     Get a value for a nested dictionary.
 
@@ -486,15 +485,14 @@ def nested_get(
     Returns:
         The value or None if it doesn't exist.
     """
+    current = d
     for name, key in path:
-        d = d.get(key)  # type: ignore
-        if d is None:
+        if key not in current:
             if raise_on_missing:
-                name = "table" if name == "this" else name
-                raise ValueError(f"Unknown {name}: {key}")
+                raise KeyError(f"Key '{name}' not found")
             return None
-
-    return d
+        current = current[key]
+    return current
 
 
 def nested_set(d: t.Dict, keys: t.Sequence[str], value: t.Any) -> t.Dict:
