@@ -1668,21 +1668,15 @@ class Parser(metaclass=_Parser):
         return self.expression(exp.DistKeyProperty, this=self._parse_wrapped(self._parse_id_var))
 
     def _parse_create_like(self) -> t.Optional[exp.LikeProperty]:
+        if not self._match(TokenType.LIKE):
+            return None
+        
         table = self._parse_table(schema=True)
-
-        options = []
-        while self._match_texts(("INCLUDING", "EXCLUDING")):
-            this = self._prev.text.upper()
-
-            id_var = self._parse_id_var()
-            if not id_var:
-                return None
-
-            options.append(
-                self.expression(exp.Property, this=this, value=exp.var(id_var.this.upper()))
-            )
-
-        return self.expression(exp.LikeProperty, this=table, expressions=options)
+        if not table:
+            self.raise_error("Expected table name after LIKE")
+            return None
+        
+        return self.expression(exp.LikeProperty, this=table)
 
     def _parse_sortkey(self, compound: bool = False) -> exp.SortKeyProperty:
         return self.expression(
