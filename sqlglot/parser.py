@@ -1665,7 +1665,16 @@ class Parser(metaclass=_Parser):
         return None
 
     def _parse_distkey(self) -> exp.DistKeyProperty:
-        return self.expression(exp.DistKeyProperty, this=self._parse_wrapped(self._parse_id_var))
+        """Parses a DISTKEY property which specifies distribution keys in database tables.
+    
+        Returns:
+            A DistKeyProperty expression containing the distribution key columns.
+        """
+        self._match(TokenType.EQ)
+        return self.expression(
+            exp.DistKeyProperty,
+            this=self._parse_wrapped_id_vars(),
+        )
 
     def _parse_create_like(self) -> t.Optional[exp.LikeProperty]:
         table = self._parse_table(schema=True)
