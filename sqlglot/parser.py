@@ -874,12 +874,13 @@ class Parser(metaclass=_Parser):
         self.reset()
 
     def reset(self):
+        """Reset the parser's internal state before parsing a new statement"""
         self.sql = ""
         self.errors = []
         self._tokens = []
-        self._index = 0
+        self._index = -1
         self._curr = None
-        self._next = None
+        self._next = None 
         self._prev = None
         self._prev_comments = None
 
