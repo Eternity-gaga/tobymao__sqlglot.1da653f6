@@ -434,13 +434,20 @@ def _add_except_columns(
         except_columns[id(table)] = columns
 
 
-def _add_replace_columns(
-    expression: exp.Expression, tables, replace_columns: t.Dict[int, t.Dict[str, str]]
-) -> None:
-    replace = expression.args.get("replace")
-
-    if not replace:
-        return
+    def _get_all_source_columns(self):
+        """Get all source columns for both selected and lateral sources.
+    
+        Returns:
+            A dictionary mapping source names to their column lists.
+        """
+        if self._source_columns is None:
+            self._source_columns = {
+                source_name: self.get_source_columns(source_name)
+                for source_name, source in itertools.chain(
+                    self.scope.selected_sources.items(), self.scope.lateral_sources.items()
+                )
+            }
+        return self._source_columns
 
     columns = {e.this.name: e.alias for e in replace}
 
