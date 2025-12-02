@@ -4629,7 +4629,7 @@ class SHA2(Func):
 
 
 class SortArray(Func):
-    arg_types = {"this": True, "asc": False}
+    arg_types = {'this': True, 'asc': False}
 
 
 class Split(Func):
