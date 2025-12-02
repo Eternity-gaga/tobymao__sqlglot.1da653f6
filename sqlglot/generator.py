@@ -1365,8 +1365,18 @@ class Generator:
                 ]
 
             selects.append(exp.Select(expressions=row))
-
-        subquery_expression: exp.Select | exp.Union = selects[0]
+    def placeholder_sql(self, expression: exp.Placeholder) -> str:
+        """Generates SQL for a placeholder expression used in prepared statements.
+    
+        Args:
+            expression: The placeholder expression to generate SQL for.
+        
+        Returns:
+            The SQL string representation of the placeholder.
+        """
+        if expression.name:
+            return f":{expression.name}"
+        return "?"
         if len(selects) > 1:
             for select in selects[1:]:
                 subquery_expression = exp.union(
