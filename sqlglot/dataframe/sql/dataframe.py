@@ -263,9 +263,17 @@ class DataFrame:
         return [Column(x) for x in (expression.find(exp.Select) or exp.Select()).expressions]
 
     @classmethod
-    def _create_hash_from_expression(cls, expression: exp.Expression) -> str:
-        value = expression.sql(dialect="spark").encode("utf-8")
-        return f"t{zlib.crc32(value)}"[:6]
+    def _create_hash_from_expression(cls, expression: exp.Select):
+        """Creates a hash from the given SQL expression to use as a unique identifier.
+    
+        Args:
+            expression: The SQL Select expression to hash
+        
+        Returns:
+            A string representing the hash of the expression
+        """
+        expression_str = expression.sql()
+        return hex(zlib.crc32(expression_str.encode()))[2:]
 
     def _get_select_expressions(
         self,
