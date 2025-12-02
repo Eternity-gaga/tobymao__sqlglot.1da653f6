@@ -1047,8 +1047,8 @@ class Generator:
     def likeproperty_sql(self, expression: exp.LikeProperty) -> str:
         options = " ".join(f"{e.name} {self.sql(e, 'value')}" for e in expression.expressions)
         options = f" {options}" if options else ""
-        return f"LIKE {self.sql(expression, 'this')}{options}"
-
+    def tuple_sql(self, expression: exp.Tuple) -> str:
+        return f"({self.expressions(expression, flat=True)})"
     def fallbackproperty_sql(self, expression: exp.FallbackProperty) -> str:
         no = "NO " if expression.args.get("no") else ""
         protection = " PROTECTION" if expression.args.get("protection") else ""
