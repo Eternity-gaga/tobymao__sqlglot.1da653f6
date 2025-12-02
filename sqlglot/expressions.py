@@ -4554,9 +4554,9 @@ class RangeN(Func):
 
 
 class ReadCSV(Func):
-    _sql_names = ["READ_CSV"]
+    _sql_names = ['READ_CSV']
     is_var_len_args = True
-    arg_types = {"this": True, "expressions": False}
+    arg_types = {'this': True, 'expressions': False}
 
 
 class Reduce(Func):
