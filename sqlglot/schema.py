@@ -379,11 +379,9 @@ class MappingSchema(AbstractMappingSchema[t.Dict[str, str]], Schema):
             normalize=self.normalize if normalize is None else normalize,
         )
 
-    def depth(self) -> int:
-        if not self.empty and not self._depth:
-            # The columns themselves are a mapping, but we don't want to include those
-            self._depth = super().depth() - 1
-        return self._depth
+    def depth(self) ->int:
+        """Returns the depth of the schema mapping (number of nesting levels)"""
+        return dict_depth(self.mapping)
 
     def _to_data_type(self, schema_type: str, dialect: DialectType = None) -> exp.DataType:
         """
