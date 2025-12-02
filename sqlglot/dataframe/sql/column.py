@@ -114,8 +114,10 @@ class Column:
         return self.inverse_binary_op(exp.Or, other)
 
     @classmethod
-    def ensure_col(cls, value: t.Optional[t.Union[ColumnOrLiteral, exp.Expression]]) -> Column:
-        return cls(value)
+    def ensure_cols(cls, args: t.List[t.Union[ColumnOrLiteral, exp.Expression]]
+        ) ->t.List[Column]:
+        """TODO: Implement this function"""
+        return [cls.ensure_col(x) if not isinstance(x, Column) else x for x in args]
 
     @classmethod
     def ensure_cols(cls, args: t.List[t.Union[ColumnOrLiteral, exp.Expression]]) -> t.List[Column]:
