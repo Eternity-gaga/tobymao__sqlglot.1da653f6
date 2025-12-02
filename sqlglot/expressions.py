@@ -4690,7 +4690,7 @@ class NumberToStr(Func):
 
 
 class FromBase(Func):
-    arg_types = {"this": True, "expression": True}
+    arg_types = {'this': True, 'expression': True}
 
 
 class Struct(Func):
