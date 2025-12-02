@@ -1350,8 +1350,10 @@ class Generator:
         # Converts `VALUES...` expression into a series of select unions.
         # Note: If you have a lot of unions then this will result in a large number of recursive statements to
         # evaluate the expression. You may need to increase `sys.setrecursionlimit` to run and it can also be
-        # very slow.
-        expression = expression.copy()
+    def structkwarg_sql(self, expression: exp.StructKwarg) -> str:
+        this = self.sql(expression, "this")
+        expression_sql = self.sql(expression, "expression")
+        return f"{this} {expression_sql}"
         column_names = expression.alias and expression.args["alias"].columns
 
         selects = []
