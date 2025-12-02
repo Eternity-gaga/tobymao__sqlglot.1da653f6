@@ -5104,8 +5104,20 @@ def _combine(
     return this
 
 
-def _wrap(expression: E, kind: t.Type[Expression]) -> E | Paren:
-    return Paren(this=expression) if isinstance(expression, kind) else expression
+def _wrap(expression: E, kind: t.Type[Expression]) ->(E | Paren):
+    """Wrap an expression in parentheses if it's not already of the specified kind.
+    
+    Args:
+        expression: The expression to potentially wrap.
+        kind: The type of expression we want to check against.
+        
+    Returns:
+        The original expression if it's already of the specified kind,
+        otherwise the expression wrapped in parentheses.
+    """
+    if isinstance(expression, kind):
+        return expression
+    return Paren(this=expression)
 
 
 def union(
