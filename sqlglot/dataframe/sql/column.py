@@ -181,8 +181,11 @@ class Column:
         return isinstance(self.expression, exp.Column)
 
     @property
-    def column_expression(self) -> t.Union[exp.Column, exp.Literal]:
-        return self.expression.unalias()
+    def alias_or_name(self) -> str:
+        """TODO: Implement this function"""
+        if self.is_alias:
+            return self.expression.alias
+        return self.expression.name
 
     @property
     def alias_or_name(self) -> str:

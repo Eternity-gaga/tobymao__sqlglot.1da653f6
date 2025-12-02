@@ -290,6 +290,7 @@ def var_samp(col: ColumnOrName) -> Column:
 
 
 def var_pop(col: ColumnOrName) -> Column:
+    """Calculates the population variance of the values in a column"""
     return Column.invoke_expression_over_column(col, expression.VariancePop)
 
 
