@@ -96,13 +96,8 @@ def parse_one(sql: str, **opts) -> Expression:
     ...
 
 
-def parse_one(
-    sql: str,
-    read: DialectType = None,
-    dialect: DialectType = None,
-    into: t.Optional[exp.IntoType] = None,
-    **opts,
-) -> Expression:
+def parse_one(sql: str, read: DialectType=None, dialect: DialectType=None,
+    into: t.Optional[exp.IntoType]=None, **opts) ->Expression:
     """
     Parses the given SQL string and returns a syntax tree for the first parsed SQL statement.
 
@@ -116,20 +111,14 @@ def parse_one(
     Returns:
         The syntax tree for the first parsed statement.
     """
-
     dialect = Dialect.get_or_raise(read or dialect)()
-
+    expressions = dialect.parse(sql, **opts)
+    if not expressions:
+        raise ParseError(f"No expressions found in '{sql}'")
+    expression = expressions[0]
     if into:
-        result = dialect.parse_into(into, sql, **opts)
-    else:
-        result = dialect.parse(sql, **opts)
-
-    for expression in result:
-        if not expression:
-            raise ParseError(f"No expression was parsed from '{sql}'")
-        return expression
-    else:
-        raise ParseError(f"No expression was parsed from '{sql}'")
+        expression = expression.into(into)
+    return expression
 
 
 def transpile(
