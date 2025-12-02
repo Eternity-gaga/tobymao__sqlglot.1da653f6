@@ -247,36 +247,19 @@ class Postgres(Dialect):
 
         BIT_STRINGS = [("b'", "'"), ("B'", "'")]
         HEX_STRINGS = [("x'", "'"), ("X'", "'")]
-        BYTE_STRINGS = [("e'", "'"), ("E'", "'")]
-
-        KEYWORDS = {
-            **tokens.Tokenizer.KEYWORDS,
-            "~~": TokenType.LIKE,
-            "~~*": TokenType.ILIKE,
-            "~*": TokenType.IRLIKE,
-            "~": TokenType.RLIKE,
-            "@@": TokenType.DAT,
-            "@>": TokenType.AT_GT,
-            "<@": TokenType.LT_AT,
-            "BEGIN": TokenType.COMMAND,
-            "BEGIN TRANSACTION": TokenType.BEGIN,
-            "BIGSERIAL": TokenType.BIGSERIAL,
-            "CHARACTER VARYING": TokenType.VARCHAR,
-            "DECLARE": TokenType.COMMAND,
-            "DO": TokenType.COMMAND,
-            "HSTORE": TokenType.HSTORE,
-            "JSONB": TokenType.JSONB,
-            "MONEY": TokenType.MONEY,
-            "REFRESH": TokenType.COMMAND,
-            "REINDEX": TokenType.COMMAND,
-            "RESET": TokenType.COMMAND,
-            "REVOKE": TokenType.COMMAND,
-            "SERIAL": TokenType.SERIAL,
-            "SMALLSERIAL": TokenType.SMALLSERIAL,
-            "TEMP": TokenType.TEMPORARY,
-            "CSTRING": TokenType.PSEUDO_TYPE,
-        }
-
+    class Parser(parser.Parser):
+        STRICT_CAST = False
+        FUNCTIONS = {**parser.Parser.FUNCTIONS, 'NOW': exp.CurrentTimestamp.
+            from_arg_list, 'TO_TIMESTAMP': _to_timestamp, 'TO_CHAR':
+            format_time_lambda(exp.TimeToStr, 'postgres'), 'GENERATE_SERIES':
+            _generate_series, 'DATE_TRUNC': lambda args: exp.TimestampTrunc(
+            this=seq_get(args, 1), unit=seq_get(args, 0))}
+        BITWISE = {**parser.Parser.BITWISE, TokenType.HASH: exp.BitwiseXor}
+        FACTOR = {**parser.Parser.FACTOR, TokenType.CARET: exp.Pow}
+        RANGE_PARSERS = {**parser.Parser.RANGE_PARSERS, TokenType.DAMP:
+            binary_range_parser(exp.ArrayOverlaps), TokenType.AT_GT:
+            binary_range_parser(exp.ArrayContains), TokenType.LT_AT:
+            binary_range_parser(exp.ArrayContained)}
         SINGLE_TOKENS = {
             **tokens.Tokenizer.SINGLE_TOKENS,
             "$": TokenType.PARAMETER,
