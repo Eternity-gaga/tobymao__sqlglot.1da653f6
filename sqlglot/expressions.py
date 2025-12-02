@@ -801,6 +801,18 @@ class Condition(Expression):
         return self._binop(Like, other)
 
     def ilike(self, other: ExpOrStr) -> ILike:
+        """Create a case-insensitive LIKE expression.
+    
+        Example:
+            >>> condition("x").ilike("y").sql()
+            'x ILIKE y'
+        
+        Args:
+            other: the expression to compare with.
+        
+        Returns:
+            ILike: the new ILike expression.
+        """
         return self._binop(ILike, other)
 
     def eq(self, other: t.Any) -> EQ:
