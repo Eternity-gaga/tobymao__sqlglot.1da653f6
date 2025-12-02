@@ -2796,9 +2796,8 @@ class Select(Subqueryable):
             **opts,
         )
 
-    def offset(
-        self, expression: ExpOrStr | int, dialect: DialectType = None, copy: bool = True, **opts
-    ) -> Select:
+    def offset(self, expression: (ExpOrStr | int), dialect: DialectType=None,
+        copy: bool=True, **opts) ->Select:
         """
         Set the OFFSET expression.
 
