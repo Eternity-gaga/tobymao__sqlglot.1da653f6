@@ -1246,6 +1246,11 @@ class ColumnConstraint(Expression):
 
     @property
     def kind(self) -> ColumnConstraintKind:
+        """Returns the type of column constraint this instance represents.
+    
+        Returns:
+            The ColumnConstraintKind subclass instance that specifies the constraint type.
+        """
         return self.args["kind"]
 
 
