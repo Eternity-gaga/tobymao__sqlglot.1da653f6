@@ -103,8 +103,9 @@ class Column:
 
     def __rpow__(self, power: ColumnOrLiteral):
         return Column(exp.Pow(this=Column(power).expression, expression=self.expression))
-
-    def __invert__(self):
+    def __rand__(self, other: ColumnOrLiteral) ->Column:
+        """TODO: Implement this function"""
+        return self.inverse_binary_op(exp.And, other)
         return self.unary_op(exp.Not)
 
     def __rand__(self, other: ColumnOrLiteral) -> Column:
