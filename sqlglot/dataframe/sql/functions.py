@@ -1143,16 +1143,16 @@ def array_zip(*cols: ColumnOrName) -> Column:
     return Column.invoke_anonymous_function(cols[0], "ARRAY_ZIP", *cols[1:])
 
 
-def map_concat(*cols: t.Union[ColumnOrName, t.Iterable[ColumnOrName]]) -> Column:
-    columns = list(flatten(cols)) if not isinstance(cols[0], (str, Column)) else cols  # type: ignore
-    if len(columns) == 1:
-        return Column.invoke_anonymous_function(columns[0], "MAP_CONCAT")
-    return Column.invoke_anonymous_function(columns[0], "MAP_CONCAT", *columns[1:])
-
-
-def sequence(
-    start: ColumnOrName, stop: ColumnOrName, step: t.Optional[ColumnOrName] = None
+def from_csv(
+    col: ColumnOrName,
+    schema: t.Union[Column, str],
+    options: t.Optional[t.Dict[str, str]] = None,
 ) -> Column:
+    schema = schema if isinstance(schema, Column) else lit(schema)
+    if options is not None:
+        options_col = create_map([lit(x) for x in _flatten(options.items())])
+        return Column.invoke_anonymous_function(col, "FROM_CSV", schema, options_col)
+    return Column.invoke_anonymous_function(col, "FROM_CSV", schema)
     if step is not None:
         return Column.invoke_anonymous_function(start, "SEQUENCE", stop, step)
     return Column.invoke_anonymous_function(start, "SEQUENCE", stop)
