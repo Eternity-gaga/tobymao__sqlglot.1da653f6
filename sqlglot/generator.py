@@ -1806,8 +1806,8 @@ class Generator:
         kind = kind if expression.args.get("distinct") else " ALL"
         return f"UNION{kind}"
 
-    def unnest_sql(self, expression: exp.Unnest) -> str:
-        args = self.expressions(expression, flat=True)
+    def ilike_sql(self, expression: exp.ILike) -> str:
+        return self.binary(expression, "ILIKE")
         alias = expression.args.get("alias")
         if alias and self.UNNEST_COLUMN_ONLY:
             columns = alias.columns
