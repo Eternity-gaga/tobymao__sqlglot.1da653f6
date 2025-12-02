@@ -2269,6 +2269,12 @@ class Subqueryable(Unionable):
 
     @property
     def ctes(self):
+        """
+        Returns the common table expressions (CTEs) for this query.
+
+        Returns:
+            A list of CTE expressions if a WITH clause exists, otherwise an empty list.
+        """
         with_ = self.args.get("with")
         if not with_:
             return []
