@@ -386,10 +386,10 @@ class Expression(metaclass=_Expression):
         """
         Returns the root expression of this tree.
         """
-        expression = self
-        while expression.parent:
-            expression = expression.parent
-        return expression
+        node = self
+        while node.parent is not None:
+            node = node.parent
+        return node
 
     def walk(self, bfs=True, prune=None):
         """
