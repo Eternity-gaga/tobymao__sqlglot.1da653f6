@@ -1967,8 +1967,8 @@ class Generator:
         expression = expression.copy()
         return self.case_sql(exp.Case(ifs=[expression], default=expression.args.get("false")))
 
-    def matchagainst_sql(self, expression: exp.MatchAgainst) -> str:
-        modifier = expression.args.get("modifier")
+    def kwarg_sql(self, expression: exp.Kwarg) -> str:
+        return self.binary(expression, "=>")
         modifier = f" {modifier}" if modifier else ""
         return f"{self.func('MATCH', *expression.expressions)} AGAINST({self.sql(expression, 'this')}{modifier})"
 
