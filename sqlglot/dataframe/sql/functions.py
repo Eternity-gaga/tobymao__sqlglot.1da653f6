@@ -221,7 +221,8 @@ def sinh(col: ColumnOrName) -> Column:
     return Column.invoke_anonymous_function(col, "SINH")
 
 
-def tan(col: ColumnOrName) -> Column:
+def tan(col: ColumnOrName) ->Column:
+    """Returns the tangent of the given column"""
     return Column.invoke_anonymous_function(col, "TAN")
 
 
