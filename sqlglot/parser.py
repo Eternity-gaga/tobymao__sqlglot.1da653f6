@@ -1459,15 +1459,16 @@ class Parser(metaclass=_Parser):
         return self.expression(exp.JournalProperty, **kwargs)
 
     def _parse_checksum(self) -> exp.ChecksumProperty:
+        """Parses the CHECKSUM property which can be used in table creation/alteration statements.
+    
+        Returns:
+            exp.ChecksumProperty: The parsed checksum property expression
+        """
         self._match(TokenType.EQ)
-
-        on = None
-        if self._match(TokenType.ON):
-            on = True
-        elif self._match_text_seq("OFF"):
-            on = False
-
-        return self.expression(exp.ChecksumProperty, on=on, default=self._match(TokenType.DEFAULT))
+        return self.expression(
+            exp.ChecksumProperty,
+            this=self._match_texts(("0", "1")) and int(self._prev.text),
+        )
 
     def _parse_cluster(self) -> exp.Cluster:
         return self.expression(exp.Cluster, expressions=self._parse_csv(self._parse_ordered))
