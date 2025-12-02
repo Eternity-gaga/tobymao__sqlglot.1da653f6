@@ -383,10 +383,24 @@ class _Tokenizer(type):
     def __new__(cls, clsname, bases, attrs):
         klass = super().__new__(cls, clsname, bases, attrs)
 
-        def _convert_quotes(arr: t.List[str | t.Tuple[str, str]]) -> t.Dict[str, str]:
-            return dict(
-                (item, item) if isinstance(item, str) else (item[0], item[1]) for item in arr
-            )
+        def _convert_quotes(arr: t.List[str | t.Tuple[str, str]]) ->t.Dict[str, str]:
+            """Convert a list of strings or string tuples into a dictionary of string pairs.
+    
+            Args:
+                arr: List containing either strings (used as both key and value) or 
+                     tuples of (key, value) pairs.
+             
+            Returns:
+                Dictionary mapping opening quotes/delimiters to their closing counterparts.
+            """
+            result = {}
+            for item in arr:
+                if isinstance(item, tuple):
+                    key, value = item
+                else:
+                    key = value = item
+                result[key] = value
+            return result
 
         def _quotes_to_format(
             token_type: TokenType, arr: t.List[str | t.Tuple[str, str]]
