@@ -14,9 +14,15 @@ from sqlglot.helper import csv_reader, subclasses
 
 class PythonExecutor:
     def __init__(self, env=None, tables=None):
-        self.generator = Python().generator(identify=True, comments=False)
-        self.env = {**ENV, **(env or {})}
-        self.tables = tables or {}
+        """Initialize the Python executor with environment and tables
+    
+        Args:
+            env (dict, optional): Execution environment with variables/functions. Defaults to global ENV.
+            tables (object, optional): Collection of tables for execution. Defaults to None.
+        """
+        self.env = env or ENV
+        self.tables = tables
+        self.generator = Python.Generator()
 
     def execute(self, plan):
         finished = set()
