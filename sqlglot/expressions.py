@@ -2449,14 +2449,8 @@ class Union(Subqueryable):
             .limit(expression, dialect=dialect, copy=False, **opts)
         )
 
-    def select(
-        self,
-        *expressions: t.Optional[ExpOrStr],
-        append: bool = True,
-        dialect: DialectType = None,
-        copy: bool = True,
-        **opts,
-    ) -> Union:
+    def select(self, *expressions: t.Optional[ExpOrStr], append: bool=True,
+        dialect: DialectType=None, copy: bool=True, **opts) ->Union:
         """Append to or set the SELECT of the union recursively.
 
         Example:
@@ -2476,12 +2470,25 @@ class Union(Subqueryable):
         Returns:
             Union: the modified expression.
         """
-        this = self.copy() if copy else self
-        this.this.unnest().select(*expressions, append=append, dialect=dialect, copy=False, **opts)
-        this.expression.unnest().select(
-            *expressions, append=append, dialect=dialect, copy=False, **opts
-        )
-        return this
+        instance = maybe_copy(self, copy)
+    
+        # Apply the select to the left side (this)
+        left = instance.this
+        if isinstance(left, Select):
+            left = left.select(*expressions, append=append, dialect=dialect, copy=False, **opts)
+        elif isinstance(left, Union):
+            left = left.select(*expressions, append=append, dialect=dialect, copy=False, **opts)
+        instance.set("this", left)
+    
+        # Apply the select to the right side (expression)
+        right = instance.expression
+        if isinstance(right, Select):
+            right = right.select(*expressions, append=append, dialect=dialect, copy=False, **opts)
+        elif isinstance(right, Union):
+            right = right.select(*expressions, append=append, dialect=dialect, copy=False, **opts)
+        instance.set("expression", right)
+    
+        return instance
 
     @property
     def named_selects(self) -> t.List[str]:
