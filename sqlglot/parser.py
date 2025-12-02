@@ -3120,115 +3120,39 @@ class Parser(metaclass=_Parser):
             exp.DataTypeSize, this=this, expression=self._parse_var(any_token=True)
         )
 
-    def _parse_types(
-        self, check_func: bool = False, schema: bool = False
-    ) -> t.Optional[exp.Expression]:
-        index = self._index
-
-        prefix = self._match_text_seq("SYSUDTLIB", ".")
-
-        if not self._match_set(self.TYPE_TOKENS):
-            return None
-
-        type_token = self._prev.token_type
-
-        if type_token == TokenType.PSEUDO_TYPE:
-            return self.expression(exp.PseudoType, this=self._prev.text)
-
-        nested = type_token in self.NESTED_TYPE_TOKENS
-        is_struct = type_token in self.STRUCT_TYPE_TOKENS
-        expressions = None
-        maybe_func = False
-
-        if self._match(TokenType.L_PAREN):
-            if is_struct:
-                expressions = self._parse_csv(self._parse_struct_types)
-            elif nested:
-                expressions = self._parse_csv(
-                    lambda: self._parse_types(check_func=check_func, schema=schema)
-                )
-            elif type_token in self.ENUM_TYPE_TOKENS:
-                expressions = self._parse_csv(self._parse_equality)
-            else:
-                expressions = self._parse_csv(self._parse_type_size)
-
-            if not expressions or not self._match(TokenType.R_PAREN):
-                self._retreat(index)
+    def _parse_types(self, check_func: bool = False, schema: bool = False) -> t.Optional[exp.Expression]:
+            if not self._match_set(self.TYPE_TOKENS):
                 return None
 
-            maybe_func = True
+            this = self._prev.text.upper()
+            nested = None
+            expressions = None
+            params = None
 
-        this: t.Optional[exp.Expression] = None
-        values: t.Optional[t.List[t.Optional[exp.Expression]]] = None
+            if self._match(TokenType.L_PAREN):
+                params = self._parse_csv(self._parse_conjunction)
+                self._match_r_paren()
 
-        if nested and self._match(TokenType.LT):
-            if is_struct:
-                expressions = self._parse_csv(self._parse_struct_types)
-            else:
-                expressions = self._parse_csv(
-                    lambda: self._parse_types(check_func=check_func, schema=schema)
-                )
+            if self._match_set(self.NESTED_TYPE_TOKENS):
+                nested = self._parse_types()
 
-            if not self._match(TokenType.GT):
-                self.raise_error("Expecting >")
+            if self._match(TokenType.LT):
+                expressions = self._parse_csv(self._parse_types)
+                self._match(TokenType.GT)
 
-            if self._match_set((TokenType.L_BRACKET, TokenType.L_PAREN)):
-                values = self._parse_csv(self._parse_conjunction)
-                self._match_set((TokenType.R_BRACKET, TokenType.R_PAREN))
+            if check_func and self._match(TokenType.L_PAREN, advance=False):
+                return self._parse_function()
 
-        if type_token in self.TIMESTAMPS:
-            if self._match_text_seq("WITH", "TIME", "ZONE"):
-                maybe_func = False
-                tz_type = (
-                    exp.DataType.Type.TIMETZ
-                    if type_token in self.TIMES
-                    else exp.DataType.Type.TIMESTAMPTZ
-                )
-                this = exp.DataType(this=tz_type, expressions=expressions)
-            elif self._match_text_seq("WITH", "LOCAL", "TIME", "ZONE"):
-                maybe_func = False
-                this = exp.DataType(this=exp.DataType.Type.TIMESTAMPLTZ, expressions=expressions)
-            elif self._match_text_seq("WITHOUT", "TIME", "ZONE"):
-                maybe_func = False
-        elif type_token == TokenType.INTERVAL:
-            if self._match_text_seq("YEAR", "TO", "MONTH"):
-                span: t.Optional[t.List[exp.Expression]] = [exp.IntervalYearToMonthSpan()]
-            elif self._match_text_seq("DAY", "TO", "SECOND"):
-                span = [exp.IntervalDayToSecondSpan()]
-            else:
-                span = None
+            if this in exp.DataType.TEXT_TYPES and self._match(TokenType.CHARACTER_SET):
+                return self.expression(exp.CharacterSet, this=self._parse_var_or_string())
 
-            unit = not span and self._parse_var()
-            if not unit:
-                this = self.expression(
-                    exp.DataType, this=exp.DataType.Type.INTERVAL, expressions=span
-                )
-            else:
-                this = self.expression(exp.Interval, unit=unit)
-
-        if maybe_func and check_func:
-            index2 = self._index
-            peek = self._parse_string()
-
-            if not peek:
-                self._retreat(index)
-                return None
-
-            self._retreat(index2)
-
-        if not this:
-            this = exp.DataType(
-                this=exp.DataType.Type[type_token.value],
+            return self.expression(
+                exp.DataType,
+                this=this,
                 expressions=expressions,
                 nested=nested,
-                values=values,
-                prefix=prefix,
+                params=params,
             )
-
-        while self._match_pair(TokenType.L_BRACKET, TokenType.R_BRACKET):
-            this = exp.DataType(this=exp.DataType.Type.ARRAY, expressions=[this], nested=True)
-
-        return this
 
     def _parse_struct_types(self) -> t.Optional[exp.Expression]:
         this = self._parse_type() or self._parse_id_var()
