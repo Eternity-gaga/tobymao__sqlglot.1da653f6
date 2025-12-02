@@ -1957,7 +1957,7 @@ class FileFormatProperty(Property):
 
 
 class FreespaceProperty(Property):
-    arg_types = {"this": True, "percent": False}
+    arg_types = {'this': True, 'percent': False}
 
 
 class InputOutputFormat(Expression):
