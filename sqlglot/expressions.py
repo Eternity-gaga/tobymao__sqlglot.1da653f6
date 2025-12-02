@@ -5561,7 +5561,8 @@ def to_table(sql_path: str | Table, **kwargs) -> Table:
 
 @t.overload
 def to_table(sql_path: None, **kwargs) -> None:
-    ...
+    """Returns None when sql_path is None"""
+    return None
 
 
 def to_table(
