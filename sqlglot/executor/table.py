@@ -100,8 +100,9 @@ class RowReader:
             column: i for i, column in enumerate(columns) if not column_range or i in column_range
         }
         self.row = None
-
     def __getitem__(self, column):
+        """TODO: Implement this function"""
+        return self.row[self.columns[column]]
         return self.row[self.columns[column]]
 
 
