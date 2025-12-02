@@ -979,35 +979,31 @@ class Tokenizer(metaclass=_Tokenizer):
         self._add(self.KEYWORDS[word], text=word)
 
     def _scan_comment(self, comment_start: str) -> bool:
+        """TODO: Implement this function"""
         if comment_start not in self._COMMENTS:
             return False
 
-        comment_start_line = self._line
-        comment_start_size = len(comment_start)
         comment_end = self._COMMENTS[comment_start]
+        size = len(comment_start)
+        self._advance(size - 1)
 
-        if comment_end:
-            # Skip the comment's start delimiter
-            self._advance(comment_start_size)
-
-            comment_end_size = len(comment_end)
-            while not self._end and self._chars(comment_end_size) != comment_end:
-                self._advance(alnum=True)
-
-            self._comments.append(self._text[comment_start_size : -comment_end_size + 1])
-            self._advance(comment_end_size - 1)
+        if comment_end is None:
+            # Single-line comment (like --), scan until end of line
+            while not self._end and self._peek not in ("\n", "\r"):
+                self._advance()
         else:
-            while not self._end and not self.WHITE_SPACE.get(self._peek) is TokenType.BREAK:
-                self._advance(alnum=True)
-            self._comments.append(self._text[comment_start_size:])
+            # Multi-line comment (like /* */), scan until end token
+            end_size = len(comment_end)
+            while not self._end and self._chars(end_size) != comment_end:
+                self._advance()
 
-        # Leading comment is attached to the succeeding token, whilst trailing comment to the preceding.
-        # Multiple consecutive comments are preserved by appending them to the current comments list.
-        if comment_start_line == self._prev_token_line:
-            self.tokens[-1].comments.extend(self._comments)
-            self._comments = []
-            self._prev_token_line = self._line
+            if self._chars(end_size) == comment_end:
+                self._advance(end_size - 1)
+            else:
+                raise TokenError(f"Missing {comment_end} from {self._line}:{self._start}")
 
+        comment_text = self.sql[self._start + size : self._current - (0 if comment_end is None else end_size)]
+        self._comments.append(comment_text.strip())
         return True
 
     def _scan_number(self) -> None:
