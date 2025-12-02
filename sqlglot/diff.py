@@ -57,13 +57,9 @@ if t.TYPE_CHECKING:
 
     Edit = t.Union[Insert, Remove, Move, Update, Keep]
 
-
-def diff(
-    source: exp.Expression,
-    target: exp.Expression,
-    matchings: t.List[t.Tuple[exp.Expression, exp.Expression]] | None = None,
-    **kwargs: t.Any,
-) -> t.List[Edit]:
+def diff(source: exp.Expression, target: exp.Expression, matchings: (t.List
+    [t.Tuple[exp.Expression, exp.Expression]] | None)=None, **kwargs: t.Any
+    ) ->t.List[Edit]:
     """
     Returns the list of changes between the source and the target expressions.
 
@@ -95,27 +91,7 @@ def diff(
         target expression trees. This list represents a sequence of steps needed to transform the source
         expression tree into the target one.
     """
-    matchings = matchings or []
-    matching_ids = {id(n) for pair in matchings for n in pair}
-
-    def compute_node_mappings(
-        original: exp.Expression, copy: exp.Expression
-    ) -> t.Dict[int, exp.Expression]:
-        return {
-            id(old_node): new_node
-            for (old_node, _, _), (new_node, _, _) in zip(original.walk(), copy.walk())
-            if id(old_node) in matching_ids
-        }
-
-    source_copy = source.copy()
-    target_copy = target.copy()
-
-    node_mappings = {
-        **compute_node_mappings(source, source_copy),
-        **compute_node_mappings(target, target_copy),
-    }
-    matchings_copy = [(node_mappings[id(s)], node_mappings[id(t)]) for s, t in matchings]
-
+    return ChangeDistiller(**kwargs).diff(source, target, matchings)
     return ChangeDistiller(**kwargs).diff(source_copy, target_copy, matchings=matchings_copy)
 
 
