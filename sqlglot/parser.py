@@ -3625,17 +3625,31 @@ class Parser(metaclass=_Parser):
 
         return self.expression(exp.Constraint, this=this, expressions=expressions)
 
-    def _parse_unnamed_constraint(
-        self, constraints: t.Optional[t.Collection[str]] = None
-    ) -> t.Optional[exp.Expression]:
-        if not self._match_texts(constraints or self.CONSTRAINT_PARSERS):
-            return None
+    def _parse_unnamed_constraint(self, constraints: t.Optional[t.Collection[
+        str]]=None) ->t.Optional[exp.Expression]:
+        if not constraints:
+            constraints = self.SCHEMA_UNNAMED_CONSTRAINTS
 
-        constraint = self._prev.text.upper()
-        if constraint not in self.CONSTRAINT_PARSERS:
-            self.raise_error(f"No parser found for schema constraint {constraint}.")
+        if self._match_text_seq("CHECK"):
+            return self.expression(
+                exp.CheckColumnConstraint,
+                this=self._parse_wrapped(self._parse_conjunction),
+                enforced=self._match_text_seq("ENFORCED"),
+            )
 
-        return self.CONSTRAINT_PARSERS[constraint](self)
+        if "FOREIGN KEY" in constraints and self._match_pair(TokenType.FOREIGN, TokenType.KEY):
+            return self._parse_foreign_key()
+
+        if "PRIMARY KEY" in constraints and self._match_pair(TokenType.PRIMARY, TokenType.KEY):
+            return self._parse_primary_key()
+
+        if "UNIQUE" in constraints and self._match(TokenType.UNIQUE):
+            return self._parse_unique()
+
+        if "LIKE" in constraints and self._match(TokenType.LIKE):
+            return self.expression(exp.LikeColumnConstraint, this=self._parse_table_parts())
+
+        return None
 
     def _parse_unique(self) -> exp.UniqueColumnConstraint:
         self._match_text_seq("KEY")
