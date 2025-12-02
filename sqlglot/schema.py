@@ -205,10 +205,11 @@ class MappingSchema(AbstractMappingSchema[t.Dict[str, str]], Schema):
         super().__init__(self._normalize(schema or {}))
 
     @classmethod
-    def from_mapping_schema(cls, mapping_schema: MappingSchema) -> MappingSchema:
-        return MappingSchema(
-            schema=mapping_schema.mapping,
-            visible=mapping_schema.visible,
+    def from_mapping_schema(cls, mapping_schema: MappingSchema) ->MappingSchema:
+        """Create a new MappingSchema instance from an existing one"""
+        return cls(
+            schema=mapping_schema.mapping.copy(),
+            visible=mapping_schema.visible.copy(),
             dialect=mapping_schema.dialect,
             normalize=mapping_schema.normalize,
         )
