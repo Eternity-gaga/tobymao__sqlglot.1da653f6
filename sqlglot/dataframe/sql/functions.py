@@ -586,8 +586,8 @@ def date_sub(col: ColumnOrName, days: t.Union[ColumnOrName, int]) -> Column:
 
 def date_diff(end: ColumnOrName, start: ColumnOrName) -> Column:
     return Column.invoke_expression_over_column(end, expression.DateDiff, expression=start)
-
-
+def add_months(start: ColumnOrName, months: t.Union[ColumnOrName, int]) -> Column:
+    return Column.invoke_anonymous_function(start, "ADD_MONTHS", months)
 def add_months(start: ColumnOrName, months: t.Union[ColumnOrName, int]) -> Column:
     return Column.invoke_anonymous_function(start, "ADD_MONTHS", months)
 
