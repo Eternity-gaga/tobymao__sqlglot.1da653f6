@@ -4069,7 +4069,7 @@ class AnyValue(AggFunc):
 
 
 class First(Func):
-    arg_types = {"this": True, "ignore_nulls": False}
+    arg_types = {'this': True, 'ignore_nulls': False}
 
 
 class Last(Func):
