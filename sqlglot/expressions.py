@@ -4620,7 +4620,7 @@ class SetAgg(AggFunc):
 
 
 class SHA(Func):
-    _sql_names = ["SHA", "SHA1"]
+    _sql_names = ['SHA', 'SHA1']
 
 
 class SHA2(Func):
