@@ -1067,8 +1067,16 @@ class Parser(metaclass=_Parser):
             self._prev_comments = None
 
     def _retreat(self, index: int) -> None:
-        if index != self._index:
-            self._advance(index - self._index)
+        """Move the token index back to the specified position.
+
+        Args:
+            index: The index to retreat to.
+        """
+        self._index = index
+        self._curr = seq_get(self._tokens, self._index)
+        self._next = seq_get(self._tokens, self._index + 1)
+        self._prev = seq_get(self._tokens, self._index - 1) if self._index > 0 else None
+        self._prev_comments = None
 
     def _parse_command(self) -> exp.Command:
         return self.expression(exp.Command, this=self._prev.text, expression=self._parse_string())
