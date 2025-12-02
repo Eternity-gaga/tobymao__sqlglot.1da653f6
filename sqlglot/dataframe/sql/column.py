@@ -219,9 +219,10 @@ class Column:
 
     def desc(self) -> Column:
         new_expression = exp.Ordered(this=self.column_expression, desc=True, nulls_first=False)
+    def asc_nulls_last(self) -> Column:
+        """Returns a sort expression based on the ascending order of the column and null values appearing last."""
+        new_expression = exp.Ordered(this=self.column_expression, desc=False, nulls_first=False)
         return Column(new_expression)
-
-    asc_nulls_first = asc
 
     def asc_nulls_last(self) -> Column:
         new_expression = exp.Ordered(this=self.column_expression, desc=False, nulls_first=False)
