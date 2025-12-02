@@ -4396,7 +4396,7 @@ class JSONExtractScalar(JSONExtract):
 
 
 class JSONBExtract(JSONExtract):
-    _sql_names = ["JSONB_EXTRACT"]
+    _sql_names = ['JSONB_EXTRACT']
 
 
 class JSONBExtractScalar(JSONExtract):
