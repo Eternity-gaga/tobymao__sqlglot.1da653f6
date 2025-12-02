@@ -991,8 +991,9 @@ def element_at(col: ColumnOrName, value: ColumnOrLiteral) -> Column:
 
 def array_remove(col: ColumnOrName, value: ColumnOrLiteral) -> Column:
     value_col = value if isinstance(value, Column) else lit(value)
-    return Column.invoke_anonymous_function(col, "ARRAY_REMOVE", value_col)
-
+def array_except(col1: ColumnOrName, col2: ColumnOrName) ->Column:
+    """Returns an array of the elements in col1 but not in col2, without duplicates."""
+    return Column.invoke_anonymous_function(col1, "ARRAY_EXCEPT", Column.ensure_col(col2))
 
 def array_distinct(col: ColumnOrName) -> Column:
     return Column.invoke_anonymous_function(col, "ARRAY_DISTINCT")
