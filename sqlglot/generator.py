@@ -1548,10 +1548,11 @@ class Generator:
         text = text.replace(self.QUOTE_END, self._escaped_quote_end)
         if self.ESCAPE_LINE_BREAK:
             text = text.replace("\n", "\\n")
-        elif self.pretty:
-            text = text.replace("\n", self.SENTINEL_LINE_BREAK)
-        return text
-
+    def if_sql(self, expression: exp.If) -> str:
+        condition = self.sql(expression, "this")
+        true_value = self.sql(expression, "true")
+        false_value = self.sql(expression, "false")
+        return f"IF({condition}, {true_value}, {false_value})"
     def loaddata_sql(self, expression: exp.LoadData) -> str:
         local = " LOCAL" if expression.args.get("local") else ""
         inpath = f" INPATH {self.sql(expression, 'inpath')}"
