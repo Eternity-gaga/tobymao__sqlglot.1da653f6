@@ -5932,7 +5932,7 @@ def column_table_names(expression: Expression, exclude: str = "") -> t.Set[str]:
     }
 
 
-def table_name(table: Table | str, dialect: DialectType = None) -> str:
+def table_name(table: (Table | str), dialect: DialectType=None) ->str:
     """Get the full name of a table as a string.
 
     Args:
@@ -5947,18 +5947,18 @@ def table_name(table: Table | str, dialect: DialectType = None) -> str:
     Returns:
         The table name.
     """
-
-    table = maybe_parse(table, into=Table)
-
-    if not table:
-        raise ValueError(f"Cannot parse {table}")
-
-    return ".".join(
-        part.sql(dialect=dialect, identify=True)
-        if not SAFE_IDENTIFIER_RE.match(part.name)
-        else part.name
-        for part in table.parts
-    )
+    if isinstance(table, str):
+        return table
+        
+    parts = []
+    if table.args.get("catalog"):
+        parts.append(table.args["catalog"].name)
+    if table.args.get("db"):
+        parts.append(table.args["db"].name)
+    if table.args.get("this"):
+        parts.append(table.args["this"].name)
+        
+    return ".".join(parts)
 
 
 def replace_tables(expression: E, mapping: t.Dict[str, str], copy: bool = True) -> E:
