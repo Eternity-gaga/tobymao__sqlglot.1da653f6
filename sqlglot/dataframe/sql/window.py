@@ -74,38 +74,24 @@ class WindowSpec:
         window_spec.expression.args["order"].set("expressions", order_by)
         return window_spec
 
-    def _calc_start_end(
-        self, start: int, end: int
-    ) -> t.Dict[str, t.Optional[t.Union[str, exp.Expression]]]:
-        kwargs: t.Dict[str, t.Optional[t.Union[str, exp.Expression]]] = {
-            "start_side": None,
-            "end_side": None,
+    def _calc_start_end(self, start: int, end: int) ->t.Dict[str, t.Optional[t.
+        Union[str, exp.Expression]]]:
+        """TODO: Implement this function"""
+        def _get_boundary(value: int) -> t.Optional[t.Union[str, exp.Expression]]:
+            if value == Window.unboundedPreceding:
+                return "UNBOUNDED PRECEDING"
+            if value == Window.unboundedFollowing:
+                return "UNBOUNDED FOLLOWING"
+            if value == Window.currentRow:
+                return "CURRENT ROW"
+            if value < 0:
+                return exp.Preceding(this=exp.Literal.number(abs(value)))
+            return exp.Following(this=exp.Literal.number(value))
+
+        return {
+            "start": _get_boundary(start),
+            "end": _get_boundary(end),
         }
-        if start == Window.currentRow:
-            kwargs["start"] = "CURRENT ROW"
-        else:
-            kwargs = {
-                **kwargs,
-                **{
-                    "start_side": "PRECEDING",
-                    "start": "UNBOUNDED"
-                    if start <= Window.unboundedPreceding
-                    else F.lit(start).expression,
-                },
-            }
-        if end == Window.currentRow:
-            kwargs["end"] = "CURRENT ROW"
-        else:
-            kwargs = {
-                **kwargs,
-                **{
-                    "end_side": "FOLLOWING",
-                    "end": "UNBOUNDED"
-                    if end >= Window.unboundedFollowing
-                    else F.lit(end).expression,
-                },
-            }
-        return kwargs
 
     def rowsBetween(self, start: int, end: int) -> WindowSpec:
         window_spec = self.copy()
