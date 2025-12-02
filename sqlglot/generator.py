@@ -309,24 +309,39 @@ class Generator:
     ALIAS_POST_TABLESAMPLE = False
     IDENTIFIERS_CAN_START_WITH_DIGIT = False
     STRICT_STRING_CONCAT = False
-    NORMALIZE_FUNCTIONS: bool | str = "upper"
-    NULL_ORDERING = "nulls_are_small"
-    ESCAPE_LINE_BREAK = False
+    def maybe_comment(self, sql: str, expression: exp.Expression) -> str:
+        """Adds comments to an SQL expression if comments are enabled.
+    
+        Args:
+            sql: The SQL string to potentially add comments to.
+            expression: The expression that may have comments.
+        
+        Returns:
+            The SQL string with comments added if applicable.
+        """
+        if not self.comments or not expression or isinstance(expression, exp.Binary):
+            return sql
 
-    can_identify: t.Callable[[str, str | bool], bool]
+        comments = expression.comments
+        if not comments:
+            return sql
 
-    # Delimiters for quotes, identifiers and the corresponding escape characters
-    QUOTE_START = "'"
-    QUOTE_END = "'"
-    IDENTIFIER_START = '"'
-    IDENTIFIER_END = '"'
-    STRING_ESCAPE = "'"
-    IDENTIFIER_ESCAPE = '"'
+        sep = "\n" if self.pretty else " "
+        comments_sql = sep.join(
+            f"/*{self.pad_comment(comment)}*/" for comment in comments if comment
+        )
 
-    # Delimiters for bit, hex, byte and raw literals
-    BIT_START: t.Optional[str] = None
-    BIT_END: t.Optional[str] = None
-    HEX_START: t.Optional[str] = None
+        if not comments_sql:
+            return sql
+
+        if isinstance(expression, self.WITH_SEPARATED_COMMENTS):
+            return (
+                f"{self.sep()}{comments_sql}{sql}"
+                if sql[0].isspace()
+                else f"{comments_sql}{self.sep()}{sql}"
+            )
+
+        return f"{sql} {comments_sql}"
     HEX_END: t.Optional[str] = None
     BYTE_START: t.Optional[str] = None
     BYTE_END: t.Optional[str] = None
