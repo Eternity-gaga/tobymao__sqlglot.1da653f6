@@ -130,21 +130,21 @@ class Scope:
                 self._derived_tables.append(node)
             elif isinstance(node, exp.Subqueryable):
                 self._subqueries.append(node)
-
-        self._collected = True
-
-    def _ensure_collected(self):
-        if not self._collected:
-            self._collect()
-
-    def walk(self, bfs=True):
-        return walk_in_scope(self.expression, bfs=bfs)
-
     def find(self, *expression_types, bfs=True):
-        return find_in_scope(self.expression, expression_types, bfs=bfs)
+        """
+        Returns the first node in this scope which matches at least one of the specified types.
 
-    def find_all(self, *expression_types, bfs=True):
-        return find_all_in_scope(self.expression, expression_types, bfs=bfs)
+        This does NOT traverse into subscopes.
+
+        Args:
+            expression_types (type): the expression type(s) to match.
+            bfs (bool): True to use breadth-first search, False to use depth-first.
+
+        Returns:
+            exp.Expression: the node which matches the criteria or None if no node matching
+            the criteria was found.
+        """
+        return find_in_scope(self.expression, expression_types, bfs=bfs)
 
     def replace(self, old, new):
         """
