@@ -983,33 +983,36 @@ class Parser(metaclass=_Parser):
                 errors=merge_errors(self.errors),
             )
 
-    def raise_error(self, message: str, token: t.Optional[Token] = None) -> None:
+    def raise_error(self, message: str, token: t.Optional[Token]=None) ->None:
         """
         Appends an error in the list of recorded errors or raises it, depending on the chosen
         error level setting.
         """
-        token = token or self._curr or self._prev or Token.string("")
-        start = token.start
-        end = token.end + 1
-        start_context = self.sql[max(start - self.error_message_context, 0) : start]
-        highlight = self.sql[start:end]
-        end_context = self.sql[end : end + self.error_message_context]
-
-        error = ParseError.new(
-            f"{message}. Line {token.line}, Col: {token.col}.\n"
-            f"  {start_context}\033[4m{highlight}\033[0m{end_context}",
-            description=message,
-            line=token.line,
-            col=token.col,
-            start_context=start_context,
-            highlight=highlight,
-            end_context=end_context,
-        )
-
         if self.error_level == ErrorLevel.IMMEDIATE:
-            raise error
-
-        self.errors.append(error)
+            raise ParseError(
+                message,
+                errors=[
+                    {
+                        "description": message,
+                        "line": token.line if token else None,
+                        "col": token.col if token else None,
+                        "start_context": self.sql[max(token.start - self.error_message_context, 0) : token.start] if token else None,
+                        "highlight": token.text if token else None,
+                        "end_context": self.sql[token.end : token.end + self.error_message_context] if token else None,
+                    }
+                ],
+            )
+        else:
+            self.errors.append(
+                {
+                    "description": message,
+                    "line": token.line if token else None,
+                    "col": token.col if token else None,
+                    "start_context": self.sql[max(token.start - self.error_message_context, 0) : token.start] if token else None,
+                    "highlight": token.text if token else None,
+                    "end_context": self.sql[token.end : token.end + self.error_message_context] if token else None,
+                }
+            )
 
     def expression(
         self, exp_class: t.Type[E], comments: t.Optional[t.List[str]] = None, **kwargs
