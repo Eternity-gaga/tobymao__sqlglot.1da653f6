@@ -22,18 +22,12 @@ TABLE_ARGS = ("this", "db", "catalog")
 
 class Schema(abc.ABC):
     """Abstract base class for database schemas"""
-
     dialect: DialectType
 
     @abc.abstractmethod
-    def add_table(
-        self,
-        table: exp.Table | str,
-        column_mapping: t.Optional[ColumnMapping] = None,
-        dialect: DialectType = None,
-        normalize: t.Optional[bool] = None,
-        match_depth: bool = True,
-    ) -> None:
+    def add_table(self, table: (exp.Table | str), column_mapping: t.
+        Optional[ColumnMapping]=None, dialect: DialectType=None, normalize:
+        t.Optional[bool]=None, match_depth: bool=True) ->None:
         """
         Register or update a table. Some implementing classes may require column information to also be provided.
         The added table must have the necessary number of qualifiers in its path to match the schema's nesting level.
@@ -45,15 +39,12 @@ class Schema(abc.ABC):
             normalize: whether to normalize identifiers according to the dialect of interest.
             match_depth: whether to enforce that the table must match the schema's depth or not.
         """
+        pass
 
     @abc.abstractmethod
-    def column_names(
-        self,
-        table: exp.Table | str,
-        only_visible: bool = False,
-        dialect: DialectType = None,
-        normalize: t.Optional[bool] = None,
-    ) -> t.List[str]:
+    def column_names(self, table: (exp.Table | str), only_visible: bool=
+        False, dialect: DialectType=None, normalize: t.Optional[bool]=None
+        ) ->t.List[str]:
         """
         Get the column names for a table.
 
@@ -66,15 +57,12 @@ class Schema(abc.ABC):
         Returns:
             The list of column names.
         """
+        pass
 
     @abc.abstractmethod
-    def get_column_type(
-        self,
-        table: exp.Table | str,
-        column: exp.Column,
-        dialect: DialectType = None,
-        normalize: t.Optional[bool] = None,
-    ) -> exp.DataType:
+    def get_column_type(self, table: (exp.Table | str), column: exp.Column,
+        dialect: DialectType=None, normalize: t.Optional[bool]=None
+        ) ->exp.DataType:
         """
         Get the `sqlglot.exp.DataType` type of a column in the schema.
 
@@ -87,18 +75,24 @@ class Schema(abc.ABC):
         Returns:
             The resulting column type.
         """
+        pass
 
     @property
     @abc.abstractmethod
-    def supported_table_args(self) -> t.Tuple[str, ...]:
+    def supported_table_args(self) ->t.Tuple[str, ...]:
         """
         Table arguments this schema support, e.g. `("this", "db", "catalog")`
         """
+        pass
 
     @property
-    def empty(self) -> bool:
+    def empty(self) ->bool:
         """Returns whether or not the schema is empty."""
-        return True
+        return not any(
+            getattr(self, attr)
+            for attr in ("mapping", "schema")
+            if hasattr(self, attr)
+        )
 
 
 class AbstractMappingSchema(t.Generic[T]):
