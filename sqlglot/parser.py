@@ -3498,26 +3498,27 @@ class Parser(metaclass=_Parser):
         return self._parse_column_def(self._parse_field(any_token=True))
 
     def _parse_column_def(self, this: t.Optional[exp.Expression]) -> t.Optional[exp.Expression]:
-        # column defs are not really columns, they're identifiers
-        if isinstance(this, exp.Column):
-            this = this.this
+        if not this:
+            return None
 
-        kind = self._parse_types(schema=True)
-
-        if self._match_text_seq("FOR", "ORDINALITY"):
-            return self.expression(exp.ColumnDef, this=this, ordinality=True)
-
+        dtype = self._parse_types()
         constraints = []
+
         while True:
             constraint = self._parse_column_constraint()
             if not constraint:
                 break
             constraints.append(constraint)
 
-        if not kind and not constraints:
+        if not dtype and not constraints:
             return this
 
-        return self.expression(exp.ColumnDef, this=this, kind=kind, constraints=constraints)
+        return self.expression(
+            exp.ColumnDef,
+            this=this,
+            dtype=dtype,
+            constraints=constraints,
+        )
 
     def _parse_auto_increment(
         self,
